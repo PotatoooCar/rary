@@ -1,0 +1,50 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: client
+
+      - name: Tests
+        working-directory: client
+        run: cargo test -p rid-core
+
+      - name: Build desktop app
+        working-directory: client
+        run: cargo build --release -p rid-app
+
+      - name: Build CLI
+        working-directory: client
+        run: cargo build --release -p rid-cli
+
+      - name: Collect
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory dist | Out-Null
+          Copy-Item client/target/release/rid-app.exe "dist/rary.exe"
+          Copy-Item client/target/release/rid.exe "dist/rid-cli.exe"
+          Get-FileHash dist/* -Algorithm SHA256 | ForEach-Object { "$($_.Hash.ToLower())  $(Split-Path $_.Path -Leaf)" } | Set-Content dist/SHA256SUMS.txt
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rary
+          path: dist/
+          if-no-files-found: error
