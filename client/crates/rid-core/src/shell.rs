@@ -151,3 +151,42 @@ pub fn clipboard_text() -> String {
         text
     }
 }
+
+/// Creates/updates a Start Menu shortcut pointing at the current executable.
+/// Called on startup so the portable edition is registered without an installer.
+pub fn register_start_menu() -> io::Result<()> {
+    use windows::core::{Interface, PCWSTR};
+    use windows::Win32::System::Com::{
+        CLSCTX_INPROC_SERVER, COINIT_APARTMENTTHREADED, CoCreateInstance, CoInitializeEx, CoUninitialize,
+        IPersistFile,
+    };
+    use windows::Win32::UI::Shell::{IShellLinkW, ShellLink};
+
+    let exe = std::env::current_exe()?;
+    let exe_w: Vec<u16> = exe.to_string_lossy().encode_utf16().chain(std::iter::once(0)).collect();
+    let dir = exe.parent().unwrap_or_else(|| Path::new(r"C:\"));
+    let dir_w: Vec<u16> = dir.to_string_lossy().encode_utf16().chain(std::iter::once(0)).collect();
+
+    let appdata = std::env::var_os("APPDATA").ok_or_else(|| invalid("APPDATA is not set".into()))?;
+    let start_menu = Path::new(&appdata).join(r"Microsoft\Windows\Start Menu\Programs");
+    std::fs::create_dir_all(&start_menu)?;
+    let lnk = start_menu.join("Rary.lnk");
+    let lnk_w: Vec<u16> = lnk.to_string_lossy().encode_utf16().chain(std::iter::once(0)).collect();
+    let desc_w: Vec<u16> = "Rary".encode_utf16().chain(std::iter::once(0)).collect();
+
+    unsafe {
+        CoInitializeEx(None, COINIT_APARTMENTTHREADED).ok().map_err(|e| io::Error::other(e.to_string()))?;
+        let result = (|| -> windows::core::Result<()> {
+            let link: IShellLinkW = CoCreateInstance(&ShellLink, None, CLSCTX_INPROC_SERVER)?;
+            link.SetPath(PCWSTR::from_raw(exe_w.as_ptr()))?;
+            link.SetWorkingDirectory(PCWSTR::from_raw(dir_w.as_ptr()))?;
+            link.SetDescription(PCWSTR::from_raw(desc_w.as_ptr()))?;
+            link.SetIconLocation(PCWSTR::from_raw(exe_w.as_ptr()), 0)?;
+            let persist: IPersistFile = link.cast()?;
+            persist.Save(PCWSTR::from_raw(lnk_w.as_ptr()), true)?;
+            Ok(())
+        })();
+        CoUninitialize();
+        result.map_err(|e| io::Error::other(e.to_string()))
+    }
+}

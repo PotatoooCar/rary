@@ -9,8 +9,11 @@ mod views;
 use eframe::egui;
 
 fn main() -> eframe::Result<()> {
-    // Pre-warm the inventory on a background thread while the window starts.
+    // Pre-warm the inventory and register the Start Menu shortcut on background threads.
     rid_core::inventory::warm_up();
+    std::thread::spawn(|| {
+        let _ = rid_core::shell::register_start_menu();
+    });
 
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
