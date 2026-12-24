@@ -1,42 +1,27 @@
-<div align="center">
-
-<img src="icon.png" width="112" alt="Rary" />
-
 # Rary
 
-**A faster, auditable uninstaller, written in Rust — 把程序卸干净，而且删错了能找回来。**
+Rary is a Windows uninstaller written in Rust.
 
-Windows 上的卸载工具：卸载程序、清理残留、管理启动项。开源、免费、没有广告。纯 Rust 编写，原生界面，无需 WebView2 或浏览器引擎。
+一款 Windows 卸载工具：运行程序自带的卸载器，扫描并清理残留，管理开机启动项。删除的内容保存在本地隔离区，可还原。纯 Rust 编写，原生界面，无需 WebView2 或浏览器引擎。
 
-[![License](https://img.shields.io/badge/license-MIT-black)](LICENSE)
-![Platform](https://img.shields.io/badge/Windows-10%20%2F%2011%20x64-black)
-![Rust](https://img.shields.io/badge/Rust-2024-black)
-
-</div>
+语言 / Language：简体中文 · [English](docs/README.en.md) · [Português (Brasil)](docs/README.pt.md) · [Español](docs/README.es.md) · [Русский](docs/README.ru.md)
 
 ---
 
-## 它解决什么问题
+## Why
 
-系统自带的“卸载”只是运行程序自己的卸载器，留下的文件夹、注册表项、服务和快捷方式没人管。而很多清理工具的问题正好相反：按名字一通匹配，把别的程序甚至你的文档一起删了。
+Windows 的「应用和功能」调用程序自带的卸载器，卸载器留下的文件、注册表项、服务和快捷方式通常需要另行处理。按名称匹配的清理工具可能误删无关程序或用户文件。
 
-Rary 的做法是**每一项残留都要说得出理由，每一次删除都能撤销**：
-
-- 先运行程序自带的卸载器，再扫描它遗留的文件、注册表、服务和快捷方式
-- 每条残留都标注来源与证据，可逐项勾选，移入隔离区而非直接删除
-- 隔离区可随时还原，误删也能一键找回
+Rary 在卸载器结束后扫描残留，为每一项记录来源与证据，并将删除内容存入本地隔离区，以便还原。
 
 ## 功能
 
-| 功能 | 说明 |
-| --- | --- |
-| **卸载与残留清理** | 运行自带卸载器 → 扫描残留 → 逐项审查 → 移入隔离区，随时可还原 |
-| **强制删除** | 卸载器缺失或损坏时，直接按记录清理 |
-| **启动项管理** | 查看/启停/新增/删除开机启动项，带图标与来源信息 |
-| **隔离区** | 被删除的文件与注册表导出留在本地，可还原或永久清除 |
-| **安装追踪** | 通过 Rary 运行安装包，记录它创建的文件与注册表项，卸载时照单清理；基于 Windows 自带的事件追踪（ETW），不装驱动 |
-| **AI 助手** | 可对单个程序、启动项或残留提问，支持自带服务端或自定义 OpenAI 兼容接口（密钥保存在 Windows 凭据管理器） |
-| **多语言 / 主题** | 简体中文、English、Português (Brasil)、Español、Русский；深色 / 浅色 |
+- **卸载与残留清理**：运行自带卸载器，扫描遗留的文件、注册表项、服务与快捷方式，删除前移入隔离区。
+- **强制删除**：卸载器缺失或损坏时，按记录清理。
+- **启动项管理**：查看、启停、添加与删除开机启动项，显示图标与来源。
+- **安装追踪**：通过 Rary 运行安装包，借助 Windows 事件追踪（ETW）记录它创建的文件和注册表项，供卸载时参照；无需驱动。
+- **AI 助手**：针对程序、启动项或残留提问，可使用内置服务或自定义 OpenAI 兼容接口，密钥保存在 Windows 凭据管理器。
+- **界面**：简体中文、English、Português (Brasil)、Español、Русский；深色与浅色主题。
 
 ## 构建
 
@@ -67,16 +52,8 @@ server/              可选的 AI 规则与模型服务端（Node.js）
 
 ## 隐私
 
-没有账号，没有统计，没有遥测。AI 密钥保存在 Windows 凭据管理器（Credential Manager），不写入配置文件。
+没有账号、统计或遥测。AI 密钥保存在 Windows 凭据管理器（Credential Manager），不写入配置文件。
 
 ## 许可证
 
 MIT — 见 [LICENSE](LICENSE)。
-
----
-
-## English
-
-Rary removes Windows programs completely, and lets you take it back. It runs the program's own uninstaller, then finds what was left behind (folders, registry keys, services, shortcuts) and removes it — every item with a reason, every deletion reversible via quarantine. Open source (MIT), free, no ads. Written in pure Rust with a native egui interface (no WebView2, no browser engine).
-
-Build with `cd client && cargo build --release -p rid-app`. Run as administrator (declared in the manifest) so uninstallers inherit elevation.
