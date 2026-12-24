@@ -1,10 +1,14 @@
-# Rary
+<div align="center">
 
-Rary — деинсталлятор для Windows на Rust. Он запускает собственный uninstaller программы, проверяет оставшиеся файлы и хранит удаления в локальном карантине.
+<img src="rary-icon.png" width="128" alt="Rary" />
 
-Язык / Language：简体中文 · [English](README.en.md) · [Português (Brasil)](README.pt.md) · [Español](README.es.md) · **Русский**
+<h1 align="center">Rary</h1>
 
----
+<p align="center">
+<a href="README.zh.md">简体中文</a> · <a href="../README.md">English</a> · <a href="README.pt.md">Português (Brasil)</a> · <a href="README.es.md">Español</a> · <strong>Русский</strong>
+</p>
+
+</div>
 
 ## Why
 

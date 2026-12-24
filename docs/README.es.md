@@ -1,10 +1,14 @@
-# Rary
+<div align="center">
 
-Rary es un desinstalador de Windows escrito en Rust. Ejecuta el desinstalador propio del programa, busca lo que queda y conserva las eliminaciones en una cuarentena local.
+<img src="rary-icon.png" width="128" alt="Rary" />
 
-Idioma / Language：简体中文 · [English](README.en.md) · [Português (Brasil)](README.pt.md) · **Español** · [Русский](README.ru.md)
+<h1 align="center">Rary</h1>
 
----
+<p align="center">
+<a href="README.zh.md">简体中文</a> · <a href="../README.md">English</a> · <a href="README.pt.md">Português (Brasil)</a> · <strong>Español</strong> · <a href="README.ru.md">Русский</a>
+</p>
+
+</div>
 
 ## Why
 

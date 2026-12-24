@@ -1,10 +1,14 @@
-# Rary
+<div align="center">
 
-Rary is a Windows uninstaller written in Rust. It runs a program's own uninstaller, scans for what remains, and keeps removals in a local quarantine.
+<img src="rary-icon.png" width="128" alt="Rary" />
 
-Language / 语言：简体中文 · **English** · [Português (Brasil)](README.pt.md) · [Español](README.es.md) · [Русский](README.ru.md)
+<h1 align="center">Rary</h1>
 
----
+<p align="center">
+<a href="README.zh.md">简体中文</a> · <strong>English</strong> · <a href="README.pt.md">Português (Brasil)</a> · <a href="README.es.md">Español</a> · <a href="README.ru.md">Русский</a>
+</p>
+
+</div>
 
 ## Why
 
@@ -51,7 +55,3 @@ By default the app connects to the built-in public service. Set `RID_SERVER` at 
 ## Privacy
 
 No accounts, analytics, or telemetry. The AI key is stored in Windows Credential Manager, never in configuration files.
-
-## License
-
-MIT — see [LICENSE](../LICENSE).
