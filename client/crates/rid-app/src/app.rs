@@ -599,6 +599,21 @@ pub fn modal(id: &str, dim: bool) -> egui::Modal {
     m
 }
 
+/// 带初始宽度的模态框，避免内容把弹窗撑得过窄或超出屏幕。
+pub fn modal_sized(id: &str, dim: bool, width: f32) -> egui::Modal {
+    let mut m = modal(id, dim);
+    let area = egui::Area::new(egui::Id::new(id))
+        .kind(egui::UiKind::Modal)
+        .sense(egui::Sense::hover())
+        .anchor(egui::Align2::CENTER_CENTER, egui::vec2(0.0, 0.0))
+        .order(egui::Order::Foreground)
+        .interactable(true)
+        .default_width(width)
+        .constrain(true);
+    m = m.area(area);
+    m
+}
+
 /// The last-normal window placement (kept for reference; unused).
 
 impl RidApp {
@@ -609,27 +624,36 @@ impl RidApp {
         } else {
             egui::Color32::from_rgb(0xf7, 0xf8, 0xfa)
         };
-        let resp = crate::app::modal("ai", true).show(ctx, |ui| {
-                ui.heading(self.t("Ask AI"));
-                if let Some(answer) = &self.ai_answer {
-                    ui.horizontal(|ui| {
-                        ui.label(&answer.verdict);
-                        ui.label(&answer.confidence);
-                    });
-                    ui.label(&answer.summary);
-                    ui.separator();
-                    for point in &answer.points {
-                        ui.label(format!("• {point}"));
+        let max_h = (ctx.viewport_rect().height() - 80.0).max(200.0);
+        let resp = crate::app::modal_sized("ai", true, 620.0).show(ctx, |ui| {
+            ui.heading(self.t("Ask AI"));
+            ui.separator();
+            let mut close = false;
+            egui::ScrollArea::vertical()
+                .max_height(max_h)
+                .show(ui, |ui| {
+                    if let Some(answer) = &self.ai_answer {
+                        ui.horizontal(|ui| {
+                            ui.label(&answer.verdict);
+                            ui.label(&answer.confidence);
+                        });
+                        ui.label(&answer.summary);
+                        ui.separator();
+                        for point in &answer.points {
+                            ui.label(format!("• {point}"));
+                        }
+                    } else if let Some(e) = &self.ai_error {
+                        ui.colored_label(egui::Color32::RED, e);
+                    } else {
+                        ui.label(self.t("Loading"));
                     }
-                } else if let Some(e) = &self.ai_error {
-                    ui.colored_label(egui::Color32::RED, e);
-                } else {
-                    ui.label(self.t("Loading"));
-                }
-                if ui.button(self.t("Close")).clicked() {
-                    close_requested = true;
-                }
-            });
+                });
+            ui.separator();
+            if ui.button(self.t("Close")).clicked() {
+                close = true;
+            }
+            close_requested = close;
+        });
         self.show_ai = !close_requested && !resp.should_close();
     }
 }
@@ -648,19 +672,18 @@ impl RidApp {
                 let t = move |key: &str| i18n::tr(lang, key);
 
                 ui.label(t("Choose your language"));
-                if egui::ComboBox::from_id_salt("first_run_lang")
+                egui::ComboBox::from_id_salt("first_run_lang")
                     .selected_text(Lang::from_str(&self.prefs.language).name())
                     .width(200.0)
                     .show_ui(ui, |ui| {
                         for l in [Lang::En, Lang::Zh, Lang::Pt, Lang::Es, Lang::Ru] {
-                            ui.selectable_value(&mut self.prefs.language, l.code().to_string(), l.name());
+                            if ui.selectable_value(&mut self.prefs.language, l.code().to_string(), l.name()).clicked() {
+                                self.lang = l;
+                            }
                         }
-                    })
-                    .response
-                    .changed()
-                {
-                    self.lang = Lang::from_str(&self.prefs.language);
-                }
+                    });
+                // 兜底：保证界面语言始终与 prefs.language 一致（与设置页行为相同）。
+                self.lang = Lang::from_str(&self.prefs.language);
                 ui.add_space(8.0);
 
                 ui.label(t("Choose a theme"));
