@@ -1,4 +1,4 @@
-//! Hard limits on what Rid may delete. Every deletion goes through these checks at the
+//! Hard limits on what Rary may delete. Every deletion goes through these checks at the
 //! moment it is carried out, whatever the scanner or the UI proposed.
 
 use std::path::{Path, PathBuf};
@@ -95,7 +95,7 @@ impl Roots {
             self.local_low.clone(),
             self.local_low.join("Microsoft"),
             self.public.clone(),
-            // Rid's own records. Removing them from under itself would lose the undo history.
+            // Rary's own records. Removing them from under itself would lose the undo history.
             self.program_data.join("Rary"),
             self.roaming.join("Rary"),
         ];
@@ -151,8 +151,8 @@ const DRIVE_ROOT_NAMES: [&str; 10] = [
     "$recycle.bin",
     "system volume information",
     "recovery",
-    // Rid's per-volume quarantine.
-    "ridquarantine",
+    // Rary's per-volume quarantine.
+    "raryquarantine",
 ];
 
 /// Folders directly inside any user profile that hold the user's own files and settings.
@@ -407,11 +407,11 @@ pub(crate) mod tests {
             r"D:\Redirected\Desktop",
             r"D:\Redirected",
             r"C:\Users\Public\Desktop",
-            // Found by uninstalling Rid with Rid: its own records and quarantine are not leftovers.
-            r"C:\ProgramData\Rid Uninstaller",
-            r"C:\Users\me\AppData\Roaming\Rid Uninstaller",
-            r"C:\RidQuarantine",
-            r"D:\RidQuarantine",
+            // Found by uninstalling Rary with Rary: its own records and quarantine are not leftovers.
+            r"C:\ProgramData\Rary",
+            r"C:\Users\me\AppData\Roaming\Rary",
+            r"C:\RaryQuarantine",
+            r"D:\RaryQuarantine",
         ] {
             assert_eq!(path(bad, &[]), Err(Denied::Protected), "{bad}");
         }

@@ -1,6 +1,6 @@
 /// The server that answers for leftover rules and new versions.
-/// RID_SERVER at build time points a build at another one (a local test set-up, say).
-pub const SERVER: &str = match option_env!("RID_SERVER") {
+/// RARY_SERVER at build time points a build at another one (a local test set-up, say).
+pub const SERVER: &str = match option_env!("RARY_SERVER") {
     Some(address) if !address.is_empty() => address,
     _ => "https://rid.bitheart.top",
 };

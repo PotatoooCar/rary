@@ -111,7 +111,7 @@ fn reduce_with(events: &[Event], path_exists: impl Fn(&str) -> bool, key_there: 
     }
     for (key, name) in values.values() {
         // A value written into a key that already existed may have replaced an earlier one,
-        // and the tracer does not know. Only autostart entries, which Rid may remove anyway, are kept.
+        // and the tracer does not know. Only autostart entries, which Rary may remove anyway, are kept.
         let in_created_key = keys.values().any(|k| key_within(key, k));
         if !in_created_key && safety::check_value(key).is_ok() && value_there(key, name) {
             out.push(Target::RegValue { key: key.clone(), name: name.clone() });

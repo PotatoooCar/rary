@@ -164,7 +164,7 @@ onMounted(async () => {
 
 <template>
   <main v-if="me === null" class="card">
-    <h1>RID 管理</h1>
+    <h1>Rary 管理</h1>
     <form @submit.prevent="signIn">
       <input v-model.trim="login.username" class="input" placeholder="用户名" autocomplete="username" required autofocus />
       <input v-model="login.password" class="input" type="password" placeholder="密码" autocomplete="current-password" required />
@@ -192,7 +192,7 @@ onMounted(async () => {
 
   <div v-else-if="me" class="shell">
     <header>
-      <strong>RID</strong>
+      <strong>Rary</strong>
       <nav>
         <button v-for="[id, label] in [['rules', '规则库'], ['ai', 'AI'], ['release', '版本'], ['account', '账号']]" :key="id" :class="{ active: tab === id }" @click="show(id)">{{ label }}</button>
       </nav>

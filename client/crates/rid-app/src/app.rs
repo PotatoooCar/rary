@@ -74,7 +74,7 @@ pub struct RidApp {
     pub show_about: bool,
     pub ai_answer: Option<rid_core::ai::Answer>,
     pub ai_error: Option<String>,
-    /// The RID mark, shown in the sidebar brand row.
+    /// The Rary mark, shown in the sidebar brand row.
     pub logo: Option<TextureHandle>,
 }
 
@@ -571,7 +571,7 @@ impl eframe::App for RidApp {
                 ui.heading(self.t("About"));
                 ui.label(format!("Rary {}", self.backend.app_version()));
                 ui.label("A pure-Rust program manager — no WebView2, no browser engine.");
-                ui.label("MIT licensed. https://github.com/Buggo404/RID-Uninstaller");
+                ui.label("MIT licensed. https://github.com/PotatoooCar/rary");
             });
             if resp.should_close() { self.show_about = false; }
         }
@@ -715,7 +715,7 @@ fn configure_fonts(ctx: &Context) {
     ctx.set_fonts(fonts);
 }
 
-/// Loads the RID mark for the sidebar brand row.
+/// Loads the Rary mark for the sidebar brand row.
 fn load_logo(ctx: &Context) -> Option<TextureHandle> {
     let bytes = include_bytes!("../icons/128x128.png");
     let image = image::load_from_memory(bytes).ok()?.to_rgba8();

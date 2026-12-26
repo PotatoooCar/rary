@@ -1,4 +1,4 @@
-//! Where Rid keeps its own files, and small filesystem helpers.
+//! Where Rary keeps its own files, and small filesystem helpers.
 
 use std::fs;
 use std::io;
@@ -24,11 +24,11 @@ pub fn is_portable() -> bool {
 
 /// Removes everyone but administrators and the system from the writers of `dir`.
 ///
-/// Rid runs elevated and later acts on what it finds in its own folders (it restores files,
+/// Rary runs elevated and later acts on what it finds in its own folders (it restores files,
 /// imports registry exports, deletes traced items). If an unprivileged process could write
-/// there, it could have Rid do those things on its behalf.
+/// there, it could have Rary do those things on its behalf.
 ///
-/// `contents` also takes over everything already inside, for folders that hold only Rid's
+/// `contents` also takes over everything already inside, for folders that hold only Rary's
 /// own records. It must stay off for the quarantine, whose files are the user's and have to
 /// come back from it with the owner and permissions they went in with.
 pub fn lock_down(dir: &Path, contents: bool) -> io::Result<()> {
@@ -48,7 +48,7 @@ pub fn lock_down(dir: &Path, contents: bool) -> io::Result<()> {
     run(dir.as_os_str(), &["/setowner", "*S-1-5-32-544", "/C", "/Q"])?;
     run(dir.as_os_str(), &["/inheritance:r", "/grant:r", "*S-1-5-32-544:(OI)(CI)F", "*S-1-5-18:(OI)(CI)F", "*S-1-5-32-545:(OI)(CI)RX", "/C", "/Q"])?;
     if contents && fs::read_dir(dir)?.next().is_some() {
-        // Whatever is inside (possibly planted before Rid first ran) becomes administrator-owned
+        // Whatever is inside (possibly planted before Rary first ran) becomes administrator-owned
         // and takes its permissions from the folder alone.
         let inside = dir.join("*");
         run(inside.as_os_str(), &["/setowner", "*S-1-5-32-544", "/T", "/C", "/Q"])?;
@@ -57,7 +57,7 @@ pub fn lock_down(dir: &Path, contents: bool) -> io::Result<()> {
     Ok(())
 }
 
-/// Where Rid keeps what it acts on with administrator rights: quarantine records and traced
+/// Where Rary keeps what it acts on with administrator rights: quarantine records and traced
 /// installations. Writable by administrators only. In portable mode this is the data folder
 /// beside the executable, whose protection is then up to wherever the user put it.
 pub fn secure_dir() -> io::Result<PathBuf> {
@@ -70,7 +70,7 @@ pub fn secure_dir() -> io::Result<PathBuf> {
         }
         let dir = PathBuf::from(std::env::var_os("ProgramData").ok_or("ProgramData is not set")?).join("Rary");
         fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
-        // Every start, not only on creation: the folder may have been planted before Rid first ran.
+        // Every start, not only on creation: the folder may have been planted before Rary first ran.
         lock_down(&dir, true).map_err(|e| e.to_string())?;
         Ok(dir)
     })

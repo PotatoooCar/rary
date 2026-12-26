@@ -20,7 +20,7 @@ const USAGE: &str = "usage:
   rid update [--json]              packages a package manager can update
   rid update --all                 install every one of those updates
   rid trace '<command line>' [--msi]  run a setup program and record what it changes (as administrator)
-  rid context-menu on|off          add or remove Rid's entries in Explorer's right-click menu
+  rid context-menu on|off          add or remove Rary's entries in Explorer's right-click menu
   rid restore <batch> [--json]     undo a removal
   rid purge <batch> [--json]       delete a removal from quarantine for good
   rid key <program name>           the key a program's leftover rules are filed under on the server
@@ -28,7 +28,7 @@ const USAGE: &str = "usage:
 options:
   --quiet     uninstall: use the installer's silent mode; fails if it has none
   --no-clean  uninstall: do not remove leftovers afterwards
-  --all       also remove leftovers Rid is less sure about (shown as [ ] by scan)
+  --all       also remove leftovers Rary is less sure about (shown as [ ] by scan)
   --dry-run   show what would be done and stop
   --yes       do not ask for confirmation
   --only <file>  uninstall, force-remove: of the leftovers, remove only those listed in <file>, a copy

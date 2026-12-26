@@ -110,7 +110,7 @@ fn remove_package(full_name: &str) -> io::Result<Outcome> {
 
 /// The command that removes `app` without showing any window, when its installer technology
 /// has a documented silent mode. `None` means it can only be uninstalled interactively:
-/// Rid never drives another program's dialogs by simulated clicks.
+/// Rary never drives another program's dialogs by simulated clicks.
 pub fn quiet_command(app: &App) -> Option<String> {
     if app.id.starts_with("APPX:") {
         return Some(String::new()); // package removal has no UI to begin with

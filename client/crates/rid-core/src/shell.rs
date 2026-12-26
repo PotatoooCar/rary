@@ -53,22 +53,22 @@ pub fn open_registry(key_path: &str) -> io::Result<()> {
 
 const VERBS: [(&str, &str, &str); 3] = [
     // (file class, verb key, argument that precedes the file path)
-    ("exefile", "RidTrace", "--trace"),
-    ("Msi.Package", "RidTrace", "--trace"),
-    ("lnkfile", "RidUninstall", "--uninstall-shortcut"),
+    ("exefile", "RaryTrace", "--trace"),
+    ("Msi.Package", "RaryTrace", "--trace"),
+    ("lnkfile", "RaryUninstall", "--uninstall-shortcut"),
 ];
 
 fn verb_key(class: &str, verb: &str) -> String {
     format!("SOFTWARE\\Classes\\{class}\\shell\\{verb}")
 }
 
-/// Is Rid in Explorer's right-click menu for setup files and shortcuts?
+/// Is Rary in Explorer's right-click menu for setup files and shortcuts?
 pub fn context_menu_enabled() -> bool {
     VERBS.iter().all(|(class, verb, _)| RegKey::predef(HKEY_LOCAL_MACHINE).open_subkey(verb_key(class, verb)).is_ok())
 }
 
 /// Adds or removes "Install and trace" on .exe/.msi files and "Uninstall" on shortcuts.
-/// Plain registry verbs: Explorer starts `app` itself, no code of Rid's runs inside Explorer.
+/// Plain registry verbs: Explorer starts `app` itself, no code of Rary's runs inside Explorer.
 pub fn set_context_menu(enabled: bool, app: &Path, trace_label: &str, uninstall_label: &str) -> io::Result<()> {
     let classes = RegKey::predef(HKEY_LOCAL_MACHINE);
     for (class, verb, argument) in VERBS {
@@ -81,7 +81,7 @@ pub fn set_context_menu(enabled: bool, app: &Path, trace_label: &str, uninstall_
             }
         }
         let (key, _) = classes.create_subkey(&path)?;
-        key.set_value("", &if verb == "RidTrace" { trace_label } else { uninstall_label })?;
+        key.set_value("", &if verb == "RaryTrace" { trace_label } else { uninstall_label })?;
         key.set_value("Icon", &format!("\"{}\"", app.display()))?;
         let (command, _) = key.create_subkey("command")?;
         command.set_value("", &format!("\"{}\" {argument} \"%1\"", app.display()))?;

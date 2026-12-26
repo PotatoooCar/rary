@@ -108,7 +108,7 @@ pub fn other_program_dirs(removing: &[&str], all: &[App]) -> Vec<PathBuf> {
         .collect()
 }
 
-/// The folder `app` is installed in, if it is one Rid would be allowed to remove.
+/// The folder `app` is installed in, if it is one Rary would be allowed to remove.
 pub fn program_folder(app: &App, all: &[App], roots: &Roots) -> Option<PathBuf> {
     let others = other_program_dirs(&[&app.id], all);
     program_dir(app, roots, &others, &names::name_keys(&app.name)).map(|(dir, ..)| dir)

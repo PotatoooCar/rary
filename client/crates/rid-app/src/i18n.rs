@@ -90,7 +90,7 @@ pub fn lang_from_prefs(prefs: &Value) -> Lang {
 static ZH: &[(&str, &str)] = &[
     // Shell
     ("Rary", "Rary"),
-    ("Rid Uninstaller {}", "Rary {}"),
+    ("Rary {}", "Rary {}"),
     ("Programs loaded", "程序列表已加载"),
     ("Loading", "加载中…"),
     ("Ready", "就绪"),

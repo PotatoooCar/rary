@@ -157,7 +157,7 @@ mod tests {
         // Windows reports full names; the temporary folder may be given in its short 8.3 form.
         let temp = std::fs::canonicalize(std::env::temp_dir()).unwrap();
         let dir = std::path::PathBuf::from(temp.to_string_lossy().trim_start_matches(r"\\?\")).join(format!("rid-trace-{}", std::process::id()));
-        let key = format!("RidTraceTest{}", std::process::id());
+        let key = format!("RaryTraceTest{}", std::process::id());
         let (d, k) = (dir.display(), format!("HKCU\\Software\\{key}"));
         let script = format!(
             "cmd.exe /c mkdir \"{d}\\sub\" & echo x> \"{d}\\a.tmp\" & ren \"{d}\\a.tmp\" a.txt & echo y> \"{d}\\gone.txt\" & del \"{d}\\gone.txt\" \

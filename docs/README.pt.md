@@ -50,7 +50,7 @@ server/              servidor opcional de regras e modelo de IA (Node.js)
 
 ## Servidor
 
-Por padrão, o aplicativo se conecta ao serviço público integrado. Defina `RID_SERVER` na compilação para apontar para sua própria instância; o código está em `server/`.
+Por padrão, o aplicativo se conecta ao serviço público integrado. Defina `RARY_SERVER` na compilação para apontar para sua própria instância; o código está em `server/`.
 
 ## Privacidade
 

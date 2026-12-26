@@ -44,8 +44,8 @@ impl PrefsView {
             ai_model: ai.get("model").and_then(Value::as_str).unwrap_or_default().to_string(),
             ai_key: rid_core::credentials::read_ai_key(),
             context_menu: prefs.get("context_menu").and_then(Value::as_bool).unwrap_or(false),
-            trace_label: get("trace_label", "Install and track with RID"),
-            uninstall_label: get("uninstall_label", "Uninstall with RID"),
+            trace_label: get("trace_label", "Install and track with Rary"),
+            uninstall_label: get("uninstall_label", "Uninstall with Rary"),
             dirty: false,
             first_dirty_at: None,
         }

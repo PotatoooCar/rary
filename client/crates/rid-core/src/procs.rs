@@ -121,7 +121,7 @@ mod tests {
             .unwrap();
         let system32 = crate::ops::system32("");
         assert!(running_in(&system32).iter().any(|p| p.pid == child.id()));
-        // The test process is never listed (Rid must not offer to kill itself), nor is ping under another folder.
+        // The test process is never listed (Rary must not offer to kill itself), nor is ping under another folder.
         assert!(running_in(exe.parent().unwrap()).iter().all(|p| p.pid != child.id()));
         assert!(kill(child.id(), exe.parent().unwrap()).is_err());
         assert!(child.try_wait().unwrap().is_none(), "must still be running after a refused kill");

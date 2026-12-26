@@ -19,7 +19,7 @@ use crate::scan::Target;
 use crate::paths;
 
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
-const QUARANTINE: &str = "RidQuarantine";
+const QUARANTINE: &str = "RaryQuarantine";
 
 #[derive(Serialize, Deserialize, Clone, Debug)]
 #[serde(tag = "kind", rename_all = "snake_case")]

@@ -50,7 +50,7 @@ server/              optional AI rules and model server (Node.js)
 
 ## Server
 
-By default the app connects to the built-in public service. Set `RID_SERVER` at build time to point at your own instance; the server source lives in `server/`.
+By default the app connects to the built-in public service. Set `RARY_SERVER` at build time to point at your own instance; the server source lives in `server/`.
 
 ## Privacy
 

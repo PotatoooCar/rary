@@ -1,8 +1,8 @@
 // Publishes seed/rules.txt to a rules server (replacing the rules of the programs it names):
-//   RID_SERVER=https://… RID_ADMIN_TOKEN=… node scripts/seed.mjs
+//   RARY_SERVER=https://… RID_ADMIN_TOKEN=… node scripts/seed.mjs
 import { readFileSync } from "node:fs";
 
-const server = (process.env.RID_SERVER ?? "http://127.0.0.1:8080").replace(/\/+$/, "");
+const server = (process.env.RARY_SERVER ?? "http://127.0.0.1:8080").replace(/\/+$/, "");
 const backslash = String.fromCharCode(92);
 
 const programs = [];

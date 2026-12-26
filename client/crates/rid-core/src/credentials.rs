@@ -35,7 +35,7 @@ pub fn write_ai_key(key: &str) {
         }
         return;
     }
-    let mut username: Vec<u16> = "RID".encode_utf16().chain(std::iter::once(0)).collect();
+    let mut username: Vec<u16> = "Rary".encode_utf16().chain(std::iter::once(0)).collect();
     let blob = key.as_bytes();
     let credential = CREDENTIALW {
         TargetName: PWSTR(target.as_mut_ptr()),

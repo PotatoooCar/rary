@@ -12,7 +12,7 @@ use crate::inventory::{App, Source};
 
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 const TIMEOUT: Duration = Duration::from_secs(40);
-const USER_AGENT: &str = "RID-Uninstaller (https://github.com/Buggo404/RID-Uninstaller)";
+const USER_AGENT: &str = "Rary (https://github.com/PotatoooCar/rary)";
 
 /// One package that has a newer version.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
