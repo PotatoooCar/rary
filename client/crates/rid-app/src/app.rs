@@ -10,7 +10,7 @@ use eframe::egui;
 use egui::{ColorImage, Context, TextureHandle, Ui};
 use rid_core::inventory::Category;
 
-use crate::backend::{Backend, CmdResult, Event};
+use crate::backend::{Backend, CmdResult};
 use crate::i18n::{self, Lang};
 use crate::views::{history, prefs, programs, startup, wizard, View};
 
@@ -55,7 +55,6 @@ pub struct RidApp {
     /// Results of icon decodes done on the worker thread: (source, png bytes or none).
     icon_done_rx: Receiver<(String, Option<Vec<u8>>)>,
     icon_work_tx: Sender<String>,
-    pub maximized: bool,
     /// True before the user answered the first-run questions (language, theme).
     pub first_run: bool,
 
@@ -119,7 +118,6 @@ impl RidApp {
             icons: HashMap::new(),
             icon_done_rx,
             icon_work_tx,
-            maximized: false,
             first_run: !crate::backend::prefs_file_exists(),
             programs: programs::ProgramsView::default(),
             startup: startup::StartupView::default(),
@@ -181,19 +179,8 @@ impl RidApp {
         }
     }
 
-    /// Drain backend events and job messages each frame.
+    /// Drain job messages each frame.
     pub fn pump(&mut self) {
-        let events: Vec<Event> = {
-            let mut q = self.backend.events.lock().unwrap();
-            q.drain(..).collect()
-        };
-        for ev in events {
-            match ev {
-                Event::DirSize(id, size) => self.programs.set_size(&id, size),
-                Event::Status(s) => self.status = s,
-            }
-        }
-
         while let Ok(msg) = self.job_rx.try_recv() {
             match msg {
                 JobMsg::ListApps(r) => self.on_list_apps(r),
@@ -264,11 +251,6 @@ impl RidApp {
     /// Whether the icon is still being decoded (a spinner, briefly).
     pub fn icon_loading(&self, source: &str) -> bool {
         matches!(self.icons.get(source), Some(IconState::Loading))
-    }
-
-    /// Whether decoding already failed (show a placeholder, not a spinner).
-    pub fn icon_failed(&self, source: &str) -> bool {
-        matches!(self.icons.get(source), Some(IconState::Failed))
     }
 
     /// Queue an icon source for decoding on the worker thread.
@@ -455,8 +437,7 @@ impl eframe::App for RidApp {
                         match self.view {
                             View::Programs => {
                                 let total = self.programs.inv.apps.len();
-                                let total_kb: u64 = self.programs.sizes.values().sum::<u64>()
-                                    + self.programs.inv.apps.iter().map(|a| a.size_kb.unwrap_or(0)).sum::<u64>();
+                                let total_kb: u64 = self.programs.inv.apps.iter().map(|a| a.size_kb.unwrap_or(0)).sum();
                                 ui.label(format!("{} · {}", total, fmt_total(total_kb)));
                                 let warnings = self.programs.inv.warnings.len();
                                 if warnings > 0 {
@@ -590,7 +571,7 @@ pub fn centered_window(title: impl Into<egui::WidgetText>) -> egui::Window<'stat
 
 /// 带遮罩的模态框：背景变暗、不接受点击、Esc 关闭。
 pub fn modal(id: &str, dim: bool) -> egui::Modal {
-    let mut m = egui::Modal::new(egui::Id::new(id));
+    let mut m = egui::Modal::new(egui::Id::unique(egui::IdSalt::new(id)));
     if dim {
         m = m.backdrop_color(egui::Color32::from_black_alpha(120));
     } else {
@@ -602,7 +583,7 @@ pub fn modal(id: &str, dim: bool) -> egui::Modal {
 /// 带初始宽度的模态框，避免内容把弹窗撑得过窄或超出屏幕。
 pub fn modal_sized(id: &str, dim: bool, width: f32) -> egui::Modal {
     let mut m = modal(id, dim);
-    let area = egui::Area::new(egui::Id::new(id))
+    let area = egui::Area::new(egui::Id::unique(egui::IdSalt::new(id)))
         .kind(egui::UiKind::Modal)
         .sense(egui::Sense::hover())
         .anchor(egui::Align2::CENTER_CENTER, egui::vec2(0.0, 0.0))
@@ -619,11 +600,6 @@ pub fn modal_sized(id: &str, dim: bool, width: f32) -> egui::Modal {
 impl RidApp {
     fn ai_dialog(&mut self, ctx: &Context) {
         let mut close_requested = false;
-        let fill = if self.dark {
-            egui::Color32::from_rgb(0x28, 0x2a, 0x30)
-        } else {
-            egui::Color32::from_rgb(0xf7, 0xf8, 0xfa)
-        };
         let viewport = ctx.viewport_rect();
         // 内容按视口宽度自适应，既不会太窄也不会超出屏幕。
         let width = (viewport.width() - 80.0).clamp(360.0, 680.0);
@@ -666,11 +642,6 @@ impl RidApp {
 impl RidApp {
     /// Asked once, before anything else: the language and the theme, saved immediately.
     fn first_run_dialog(&mut self, ctx: &Context) {
-        let fill = if self.dark {
-            egui::Color32::from_rgb(0x28, 0x2a, 0x30)
-        } else {
-            egui::Color32::from_rgb(0xf7, 0xf8, 0xfa)
-        };
         crate::app::modal("first_run", true).show(ctx, |ui| {
             ui.heading(self.t("Welcome"));
                 let lang = self.lang;

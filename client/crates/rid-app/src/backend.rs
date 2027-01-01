@@ -2,21 +2,16 @@
 //!
 //! This is the logic that used to live behind Tauri's `#[tauri::command]` functions. It has
 //! no dependency on Tauri, WebView2 or any browser engine — it calls `rid_core` directly.
-//! UI events (progress, streaming results) are pushed onto a shared queue the UI drains
-//! each frame, replacing Tauri's `app.emit(...)`.
 
-use std::collections::VecDeque;
 use std::fs;
-use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
-use std::sync::{Arc, Mutex};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::Mutex;
 
 use rid_core::inventory::{self, App, Inventory};
 use rid_core::ops::{self, BatchInfo, Report};
-use rid_core::procs::{self, Proc};
 use rid_core::safety::Roots;
 use rid_core::scan::{self, Leftover, Target};
-use rid_core::{ai, facts, icons, installer, paths, rules, shell, startup, traced, uninstall};
+use rid_core::{ai, facts, icons, paths, rules, shell, startup, traced, uninstall};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -26,27 +21,12 @@ fn err(e: impl ToString) -> String {
     e.to_string()
 }
 
-/// Events streamed from long-running backend jobs to the UI.
-#[derive(Clone, Debug)]
-pub enum Event {
-    DirSize(String, u64),
-    /// A toast / status message.
-    Status(String),
-}
-
-/// Shared queue of events; the UI drains it each frame.
-pub type EventQueue = Arc<Mutex<VecDeque<Event>>>;
-
 #[derive(Default)]
 pub struct Backend {
     /// The list as last shown. Removal works from this snapshot, because a program that has
     /// just been uninstalled is no longer in the registry but its leftovers still need its details.
     pub apps: Mutex<Vec<App>>,
     pub cancel: AtomicBool,
-    /// The newest size-measuring pass; older ones stop when they see a newer number.
-    pub sizing: AtomicU64,
-    /// Streamed events for the UI.
-    pub events: EventQueue,
 }
 
 impl Backend {
@@ -100,49 +80,6 @@ impl Backend {
         Ok(found)
     }
 
-    /// Measures folder sizes on several threads, streaming each result as a `DirSize` event.
-    pub fn dir_sizes(&self, pass: u64, items: Vec<(String, String)>) {
-        self.sizing.fetch_max(pass, Ordering::Relaxed);
-        let next = AtomicUsize::new(0);
-        let workers = std::thread::available_parallelism().map_or(4, |n| n.get()).min(8);
-        let events = self.events.clone();
-        let newest = &self.sizing;
-        let next = &next;
-        let items = &items;
-        std::thread::scope(|s| {
-            for _ in 0..workers {
-                let events = events.clone();
-                s.spawn(move || {
-                    while let Some((id, folder)) = items.get(next.fetch_add(1, Ordering::Relaxed)) {
-                        if newest.load(Ordering::Relaxed) > pass {
-                            break;
-                        }
-                        let size = paths::dir_size_kb(Path::new(folder));
-                        events.lock().unwrap().push_back(Event::DirSize(id.clone(), size));
-                    }
-                });
-            }
-        });
-    }
-
-    /// What this process was started for (Explorer context menu integration).
-    pub fn launch_request(&self, args: &[String]) -> CmdResult<Option<Launch>> {
-        Ok(match args.iter().map(String::as_str).collect::<Vec<_>>()[..] {
-            ["--uninstall-shortcut", shortcut] => {
-                let apps = self.apps.lock().map_err(err)?;
-                let owner = scan::owner_of_shortcut(Path::new(shortcut), &apps, &Roots::from_system());
-                Some(Launch::Uninstall { app_id: owner.map(|a| a.id.clone()), shortcut: shortcut.into() })
-            }
-            ["--startup"] => Some(Launch::Startup),
-            ["--store-apps"] => Some(Launch::StoreApps),
-            _ => None,
-        })
-    }
-
-    pub fn context_menu_enabled(&self) -> bool {
-        shell::context_menu_enabled()
-    }
-
     pub fn set_context_menu(&self, enabled: bool, trace_label: &str, uninstall_label: &str) -> CmdResult {
         let app = std::env::current_exe().map_err(err)?;
         shell::set_context_menu(enabled, &app, trace_label, uninstall_label).map_err(err)
@@ -173,14 +110,6 @@ impl Backend {
 
     pub fn open_registry(&self, key_path: &str) -> CmdResult {
         shell::open_registry(key_path).map_err(err)
-    }
-
-    pub fn system_tool(&self, name: &str) -> CmdResult {
-        shell::system_tool(name).map_err(err)
-    }
-
-    pub fn clipboard_text(&self) -> String {
-        shell::clipboard_text()
     }
 
     pub fn app_version(&self) -> &'static str {
@@ -215,16 +144,8 @@ impl Backend {
         ai::ask(rid_core::SERVER, provider.as_ref(), feature, lang, facts)
     }
 
-    pub fn load_prefs(&self) -> Value {
-        load_prefs()
-    }
-
     pub fn save_prefs(&self, prefs: Value) -> CmdResult {
         save_prefs(prefs)
-    }
-
-    pub fn save_text_file(&self, path: &str, contents: &str) -> CmdResult {
-        fs::write(path, contents).map_err(err)
     }
 
     /// 直接对给定的 App 运行卸载器（不依赖后端快照，避免 id 不一致导致 unknown program）。
@@ -261,23 +182,6 @@ impl Backend {
         std::path::Path::new(exe).parent().map(|p| p.to_string_lossy().to_string())
     }
 
-    pub fn uninstall_cancel(&self) {
-        self.cancel.store(true, Ordering::Relaxed);
-    }
-
-    pub fn quiet_support(&self, ids: &[String]) -> CmdResult<Vec<bool>> {
-        Ok(self.known(ids)?.iter().map(|a| uninstall::quiet_command(a).is_some()).collect())
-    }
-
-    pub fn installer_of(&self, id: &str) -> CmdResult<Option<installer::Description>> {
-        let app = self.known(&[id.to_owned()])?.remove(0);
-        Ok(installer::of_program(&app.uninstall_string, app.is_msi))
-    }
-
-    pub fn installer_hint(&self, path: &str) -> installer::Description {
-        installer::describe_file(path)
-    }
-
     /// Scans the leftovers the removal of `ids` would clean (App 列表直接传入，不查快照)。
     pub fn scan_apps(&self, app_list: &[App]) -> CmdResult<Vec<Found>> {
         let apps = app_list.to_vec();
@@ -298,31 +202,6 @@ impl Backend {
             }
         }
         Ok(found)
-    }
-
-    pub fn processes(&self, ids: &[String]) -> CmdResult<Vec<Proc>> {
-        let installed = inventory::list_full().apps;
-        let roots = Roots::from_system();
-        Ok(self
-            .known(ids)?
-            .iter()
-            .filter_map(|app| scan::program_folder(app, &installed, &roots))
-            .flat_map(|dir| procs::running_in(&dir))
-            .collect())
-    }
-
-    pub fn kill_processes(&self, ids: &[String], pids: &[u32]) -> CmdResult<Vec<String>> {
-        let installed = inventory::list_full().apps;
-        let roots = Roots::from_system();
-        let dirs: Vec<_> =
-            self.known(ids)?.iter().filter_map(|app| scan::program_folder(app, &installed, &roots)).collect();
-        Ok(pids
-            .iter()
-            .filter_map(|&pid| {
-                let results: Vec<_> = dirs.iter().map(|dir| procs::kill(pid, dir)).collect();
-                if results.iter().any(Result::is_ok) { None } else { Some(format!("{pid}: could not be terminated")) }
-            })
-            .collect())
     }
 
     fn recorded_keys(ids: &[String]) -> Vec<String> {
@@ -384,10 +263,6 @@ impl Backend {
 
     pub fn quarantine_purge(&self, id: &str) -> CmdResult<Vec<String>> {
         ops::purge(id).map_err(err)
-    }
-
-    pub fn quarantine_purge_old(&self, days: u64) -> usize {
-        ops::purge_older_than(days)
     }
 
     pub fn startup_list(&self) -> CmdResult<Vec<startup::Item>> {
@@ -462,14 +337,6 @@ pub fn save_cache(inv: &Inventory) {
 
 // ---- Data types shared with the UI ----
 
-#[derive(Serialize, Clone)]
-#[serde(tag = "kind", rename_all = "snake_case")]
-pub enum Launch {
-    Uninstall { app_id: Option<String>, shortcut: String },
-    Startup,
-    StoreApps,
-}
-
 #[derive(Deserialize)]
 #[serde(tag = "feature", rename_all = "snake_case")]
 pub enum Question {
@@ -492,27 +359,3 @@ pub struct Found {
     pub leftover: Leftover,
 }
 
-/// Window placement, persisted across runs (replaces tauri window state).
-#[derive(Serialize, Deserialize, Clone, Copy)]
-pub struct WindowPlace {
-    pub x: i32,
-    pub y: i32,
-    pub width: u32,
-    pub height: u32,
-    pub maximized: bool,
-}
-
-pub fn saved_place() -> Option<WindowPlace> {
-    serde_json::from_slice(&fs::read(paths::data_dir().join("window.json")).ok()?).ok()
-}
-
-pub fn save_place(place: WindowPlace) {
-    if let Ok(json) = serde_json::to_vec(&place) {
-        let _ = fs::create_dir_all(paths::data_dir()).and_then(|()| fs::write(paths::data_dir().join("window.json"), json));
-    }
-}
-
-/// Path to the data directory (re-exported for the UI).
-pub fn data_dir() -> PathBuf {
-    paths::data_dir()
-}

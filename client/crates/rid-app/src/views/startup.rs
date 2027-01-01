@@ -48,11 +48,6 @@ impl StartupView {
     fn key(item: &Item) -> String {
         format!("{:?}|{}", item.source, item.name)
     }
-
-    fn refresh(&mut self, app: &mut RidApp) {
-        let items = app.backend.startup_list();
-        self.on_list(items);
-    }
 }
 
 pub fn ui(app: &mut RidApp, ui: &mut Ui) {

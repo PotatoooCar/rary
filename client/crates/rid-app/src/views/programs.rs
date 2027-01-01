@@ -6,13 +6,12 @@ use egui_extras::{Column, TableBuilder};
 use rid_core::inventory::{App, Inventory};
 
 use crate::app::{JobMsg, RidApp};
-use crate::backend::{self, Question};
+use crate::backend::Question;
 use crate::i18n;
 
 pub struct ProgramsView {
     pub inv: Inventory,
     pub detail: Option<String>,
-    pub sizes: std::collections::HashMap<String, u64>,
     confirm: Option<Confirm>,
     pub err: Option<String>,
     /// The column the list is sorted by, and whether it goes up.
@@ -36,7 +35,6 @@ impl Default for ProgramsView {
         Self {
             inv: Inventory::default(),
             detail: None,
-            sizes: std::collections::HashMap::new(),
             confirm: None,
             err: None,
             sort: SortKey::Name,
@@ -79,12 +77,6 @@ impl ProgramsView {
         }
     }
 
-    pub fn set_size(&mut self, id: &str, size: u64) {
-        self.sizes.insert(id.to_string(), size);
-        if let Some(app) = self.inv.apps.iter_mut().find(|a| a.id == id) {
-            app.size_kb = Some(size);
-        }
-    }
 }
 
 fn clone_inventory(inv: &Inventory) -> Inventory {
@@ -202,7 +194,6 @@ pub fn ui(app: &mut RidApp, ui: &mut Ui) {
         .column(Column::remainder().at_least(60.0));
 
     let apps = app.programs.inv.apps.clone();
-    let sizes = app.programs.sizes.clone();
 
     table
         .header(header_h, |mut header| {
@@ -247,7 +238,7 @@ pub fn ui(app: &mut RidApp, ui: &mut Ui) {
                     row.col(|ui| { ui.label(a.publisher.clone()); });
                     row.col(|ui| { ui.label(a.version.clone()); });
                     row.col(|ui| {
-                        let size = sizes.get(&a.id).copied().or(a.size_kb).unwrap_or(0);
+                        let size = a.size_kb.unwrap_or(0);
                         ui.label(fmt_size(size));
                     });
                     row.col(|ui| {

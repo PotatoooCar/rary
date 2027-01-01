@@ -8,10 +8,8 @@ use eframe::egui::{
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum Icon {
     Apps,
-    System,
     Hidden,
     Store,
-    Packages,
     Startup,
     Quarantine,
     Prefs,
@@ -39,13 +37,6 @@ pub fn paint(ui: &Ui, rect: Rect, icon: Icon, color: Color32) {
                 }
             }
         }
-        Icon::System => {
-            // A monitor: screen + stand.
-            let screen = Rect::from_center_size(Pos2::new(c.x, c.y - s * 0.08), Vec2::new(s * 0.8, s * 0.55));
-            painter.rect_stroke(screen, CornerRadius::same(2), stroke, StrokeKind::Inside);
-            painter.line_segment([r(-0.25, 0.38), r(0.25, 0.38)], stroke);
-            painter.line_segment([r(0.0, 0.22), r(0.0, 0.38)], stroke);
-        }
         Icon::Hidden => {
             // A crossed-out eye.
             painter.circle_stroke(c, s * 0.34, stroke);
@@ -57,13 +48,6 @@ pub fn paint(ui: &Ui, rect: Rect, icon: Icon, color: Color32) {
             painter.rect_stroke(body, CornerRadius::same(2), stroke, StrokeKind::Inside);
             painter.line_segment([r(-0.2, -0.12), r(-0.2, -0.38)], stroke);
             painter.line_segment([r(0.2, -0.12), r(0.2, -0.38)], stroke);
-        }
-        Icon::Packages => {
-            // A parcel: box + lid seam + ribbon.
-            let body = Rect::from_center_size(c, Vec2::new(s * 0.78, s * 0.66));
-            painter.rect_stroke(body, CornerRadius::same(2), stroke, StrokeKind::Inside);
-            painter.line_segment([r(-0.39, -0.15), r(0.39, -0.15)], stroke);
-            painter.line_segment([r(0.0, -0.33), r(0.0, 0.0)], stroke);
         }
         Icon::Startup => {
             // A power symbol: ring + stem.
