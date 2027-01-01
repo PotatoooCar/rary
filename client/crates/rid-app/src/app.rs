@@ -624,8 +624,13 @@ impl RidApp {
         } else {
             egui::Color32::from_rgb(0xf7, 0xf8, 0xfa)
         };
-        let max_h = (ctx.viewport_rect().height() - 80.0).max(200.0);
-        let resp = crate::app::modal_sized("ai", true, 620.0).show(ctx, |ui| {
+        let viewport = ctx.viewport_rect();
+        // 内容按视口宽度自适应，既不会太窄也不会超出屏幕。
+        let width = (viewport.width() - 80.0).clamp(360.0, 680.0);
+        let max_h = (viewport.height() - 80.0).max(200.0);
+        let resp = crate::app::modal_sized("ai", true, width).show(ctx, |ui| {
+            // Area 每帧按内容收缩，必须给内容设最小宽度才能真正撑开弹窗。
+            ui.set_min_width(width);
             ui.heading(self.t("Ask AI"));
             ui.separator();
             let mut close = false;
